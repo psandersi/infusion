@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Wake on Time — an educational, propofol-inspired PK/PD simulator. Feel why anaesthesia timing is hard. Not for clinical use." />
+  <title>Wake on Time — Interactive PK/PD Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ambient background -->
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient__glow ambient__glow--cyan"></div>
+    <div class="ambient__glow ambient__glow--amber"></div>
+    <div class="ambient__grid"></div>
+  </div>
+
+  <a class="skip-link" href="#screen-or">Skip to the operating room</a>
+
+  <main id="app">
+
+    <!-- ============================================================ -->
+    <!-- SCREEN 1 — INTRO                                             -->
+    <!-- ============================================================ -->
+    <section class="screen screen--intro is-active" id="screen-intro" data-screen="intro" aria-label="Introduction">
+      <div class="intro__inner">
+        <p class="eyebrow">Wake on Time · Interactive PK/PD Simulator</p>
+        <h1 class="intro__headline">Same&nbsp;dose.<br /><span class="text-cyan">Different patient.</span><br />Different&nbsp;outcome.</h1>
+        <p class="intro__lede">
+          You have one task: keep the virtual patient within the target range during the
+          procedure — and help them recover on time.
+        </p>
+        <div class="intro__actions">
+          <button class="btn btn--primary" data-goto="patient" type="button">Enter the operating room</button>
+          <button class="btn btn--ghost" data-goto="model" type="button">How the model works</button>
+        </div>
+        <p class="disclaimer">Educational simulation — not for clinical use. Abstract units only.</p>
+      </div>
+      <div class="intro__wave" aria-hidden="true">
+        <svg viewBox="0 0 1200 200" preserveAspectRatio="none">
+          <path id="introWave" d="M0,100 C150,60 300,140 450,100 S750,60 900,100 S1200,140 1200,100" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SCREEN 2 — SELECT A HIDDEN PATIENT                           -->
+    <!-- ============================================================ -->
+    <section class="screen screen--patient" id="screen-patient" data-screen="patient" aria-label="Select a patient" hidden>
+      <header class="screen__head">
+        <p class="eyebrow">Step 1 of 3</p>
+        <h2 class="screen__title">Select a hidden patient</h2>
+        <p class="screen__sub">Their demographics are visible. Their sensitivity is not — that is the point.</p>
+      </header>
+
+      <div class="patient-grid" role="radiogroup" aria-label="Choose a patient">
+        <button class="patient-card" role="radio" aria-checked="false" type="button" data-patient="0">
+          <span class="patient-card__id">Patient 01</span>
+          <span class="patient-card__portrait" aria-hidden="true"></span>
+          <dl class="patient-card__facts">
+            <div><dt>Age</dt><dd>34 years</dd></div>
+            <div><dt>Weight</dt><dd>72 kg</dd></div>
+            <div><dt>Notes</dt><dd>No additional information</dd></div>
+          </dl>
+          <span class="patient-card__cta">Take responsibility</span>
+        </button>
+
+        <button class="patient-card" role="radio" aria-checked="false" type="button" data-patient="1">
+          <span class="patient-card__id">Patient 02</span>
+          <span class="patient-card__portrait" aria-hidden="true"></span>
+          <dl class="patient-card__facts">
+            <div><dt>Age</dt><dd>68 years</dd></div>
+            <div><dt>Weight</dt><dd>54 kg</dd></div>
+            <div><dt>Notes</dt><dd>Reduced physiological reserve</dd></div>
+          </dl>
+          <span class="patient-card__cta">Take responsibility</span>
+        </button>
+
+        <button class="patient-card" role="radio" aria-checked="false" type="button" data-patient="2">
+          <span class="patient-card__id">Patient 03</span>
+          <span class="patient-card__portrait" aria-hidden="true"></span>
+          <dl class="patient-card__facts">
+            <div><dt>Age</dt><dd>45 years</dd></div>
+            <div><dt>Weight</dt><dd>96 kg</dd></div>
+            <div><dt>Notes</dt><dd>Uncertain individual sensitivity</dd></div>
+          </dl>
+          <span class="patient-card__cta">Take responsibility</span>
+        </button>
+      </div>
+
+      <div class="patient-foot">
+        <button class="btn btn--ghost" data-random-patient type="button">Choose a patient for me</button>
+        <button class="btn btn--link" data-goto="intro" type="button">Back</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SCREEN 3 — OPERATING ROOM                                    -->
+    <!-- ============================================================ -->
+    <section class="screen screen--or" id="screen-or" data-screen="or" aria-label="Operating room" hidden>
+
+      <!-- A. Mission header -->
+      <header class="or-head">
+        <div class="or-head__phase">
+          <span class="phase-dot" data-phase-dot></span>
+          <div>
+            <p class="or-head__phase-name" data-phase-name>Induction</p>
+            <p class="or-head__instruction" data-instruction>Bring the patient into the target range.</p>
+          </div>
+        </div>
+        <div class="or-head__clock">
+          <span class="or-head__clock-label">Simulated time</span>
+          <span class="or-head__clock-value" data-clock aria-live="off">0:00</span>
+          <span class="or-head__clock-total">/ 3:00</span>
+        </div>
+      </header>
+
+      <div class="or-grid">
+
+        <!-- B. Blood-to-brain visualization -->
+        <section class="panel panel--flow" aria-label="Blood to brain visualization">
+          <h3 class="panel__title">Blood → Brain</h3>
+          <div class="flow" data-flow>
+            <svg class="flow__svg" viewBox="0 0 360 260" role="img" aria-label="Infusion enters the blood compartment; the drug then equilibrates with the effect-site (brain) compartment after a delay.">
+              <defs>
+                <radialGradient id="gBlood" cx="50%" cy="45%" r="60%">
+                  <stop offset="0%" stop-color="#c0473f" /><stop offset="100%" stop-color="#5c1f1e" />
+                </radialGradient>
+                <radialGradient id="gBrain" cx="50%" cy="45%" r="60%">
+                  <stop offset="0%" stop-color="#3fb6c0" /><stop offset="100%" stop-color="#123c42" />
+                </radialGradient>
+                <linearGradient id="gPipe" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#3fb6c0" stop-opacity="0.05" />
+                  <stop offset="100%" stop-color="#3fb6c0" stop-opacity="0.5" />
+                </linearGradient>
+              </defs>
+
+              <!-- infusion source -->
+              <g class="flow__source">
+                <rect x="14" y="20" width="46" height="70" rx="8" />
+                <rect class="flow__source-fill" data-infuse-fill x="20" y="26" width="34" height="58" rx="5" />
+                <line x1="37" y1="90" x2="37" y2="120" class="flow__tube" />
+                <text x="37" y="14" class="flow__label">Infusion</text>
+              </g>
+
+              <!-- blood compartment -->
+              <g class="flow__blood">
+                <circle cx="90" cy="150" r="52" fill="url(#gBlood)" data-blood-orb />
+                <circle cx="90" cy="150" r="52" class="flow__ring" />
+                <text x="90" y="150" class="flow__orb-label" text-anchor="middle">Blood</text>
+                <text x="90" y="168" class="flow__orb-sub" text-anchor="middle">Cp</text>
+              </g>
+
+              <!-- connecting pipe with particles -->
+              <line x1="142" y1="150" x2="238" y2="150" class="flow__pipe" stroke="url(#gPipe)" />
+              <g data-particles></g>
+              <path class="flow__delay-arc" d="M150,132 q45,-26 84,0" />
+
+              <!-- brain / effect-site compartment -->
+              <g class="flow__brain">
+                <circle cx="288" cy="150" r="52" fill="url(#gBrain)" data-brain-orb />
+                <circle cx="288" cy="150" r="52" class="flow__ring" />
+                <text x="288" y="150" class="flow__orb-label" text-anchor="middle">Effect site</text>
+                <text x="288" y="168" class="flow__orb-sub" text-anchor="middle">Ce</text>
+              </g>
+            </svg>
+
+            <div class="flow__readouts">
+              <div class="readout readout--cp">
+                <span class="readout__k">Plasma · Cp</span>
+                <span class="readout__v" data-cp>0.00</span>
+              </div>
+              <div class="readout readout--ce">
+                <span class="readout__k">Effect site · Ce</span>
+                <span class="readout__v" data-ce>0.00</span>
+              </div>
+            </div>
+            <p class="flow__note" data-flow-note aria-live="polite"></p>
+          </div>
+        </section>
+
+        <!-- C. Patient monitor -->
+        <section class="panel panel--monitor" aria-label="Patient monitor">
+          <div class="monitor__head">
+            <h3 class="panel__title">Simulated Hypnosis Index</h3>
+            <span class="monitor__state-tag" data-state-tag>Awake</span>
+          </div>
+          <div class="monitor__body">
+            <div class="monitor__value">
+              <span class="monitor__num" data-index aria-live="off">100</span>
+            </div>
+            <canvas class="monitor__wave" data-wave width="620" height="150" aria-hidden="true"></canvas>
+          </div>
+          <div class="monitor__scale" aria-hidden="true">
+            <span class="monitor__band monitor__band--light">Light</span>
+            <span class="monitor__band monitor__band--target">Target 40–60</span>
+            <span class="monitor__band monitor__band--deep">Deep</span>
+          </div>
+        </section>
+
+        <!-- D. Controls -->
+        <section class="panel panel--controls" aria-label="Controls">
+          <h3 class="panel__title">Controls</h3>
+          <div class="control-slider">
+            <label for="infusion">Infusion intensity</label>
+            <div class="control-slider__row">
+              <input type="range" id="infusion" min="0" max="100" value="0" step="1" data-infusion aria-describedby="infusion-val" />
+              <output id="infusion-val" data-infusion-out>0%</output>
+            </div>
+          </div>
+
+          <div class="control-buttons">
+            <button class="btn btn--run" data-toggle-run type="button" aria-pressed="false">Start</button>
+            <button class="btn btn--stop" data-stop-infusion type="button">Stop infusion</button>
+            <button class="btn btn--bolus" data-bolus type="button">Bolus +</button>
+          </div>
+
+          <div class="control-predict">
+            <button class="btn btn--wide" data-ask-population type="button">Ask the population model</button>
+            <button class="btn btn--wide" data-update-patient type="button" disabled aria-describedby="update-hint">
+              Update from patient response
+            </button>
+            <p class="control-predict__hint" id="update-hint" data-obs-hint>Observations collected: 0 / 3</p>
+          </div>
+
+          <button class="btn btn--link" data-restart type="button">Reset patient</button>
+        </section>
+
+        <!-- E + F. Timeline & prediction -->
+        <section class="panel panel--timeline" aria-label="Timeline and prediction">
+          <div class="timeline__head">
+            <h3 class="panel__title">Timeline</h3>
+            <div class="timeline__legend" data-legend>
+              <span class="lg lg--infusion">Infusion</span>
+              <span class="lg lg--cp">Cp</span>
+              <span class="lg lg--ce">Ce</span>
+              <span class="lg lg--index">Index</span>
+            </div>
+          </div>
+          <div class="timeline__canvas-wrap">
+            <canvas class="timeline__canvas" data-timeline width="1100" height="360"></canvas>
+          </div>
+          <div class="prediction" data-prediction>
+            <p class="prediction__mode">
+              <span class="prediction__badge" data-pred-badge>Population prediction</span>
+              <span class="prediction__desc" data-pred-desc>A population model starts the prediction. Its uncertainty is wide.</span>
+            </p>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="or-foot">
+        <button class="btn btn--ghost" data-goto="patient" type="button">Change patient</button>
+        <button class="btn btn--primary" data-finish type="button">End &amp; see outcome</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SCREEN 4 — OUTCOME                                           -->
+    <!-- ============================================================ -->
+    <section class="screen screen--outcome" id="screen-outcome" data-screen="outcome" aria-label="Outcome" hidden>
+      <header class="screen__head">
+        <p class="eyebrow">Procedure complete</p>
+        <h2 class="screen__title">How it went</h2>
+      </header>
+
+      <div class="outcome-grid">
+        <div class="stat stat--hero">
+          <span class="stat__v"><span data-out-target>0</span>%</span>
+          <span class="stat__k">of procedure time in the target range</span>
+          <div class="stat__bar"><span data-out-target-bar></span></div>
+        </div>
+        <div class="stat"><span class="stat__v" data-out-light>0:00</span><span class="stat__k">too light</span></div>
+        <div class="stat"><span class="stat__v" data-out-deep>0:00</span><span class="stat__k">too deep</span></div>
+        <div class="stat"><span class="stat__v" data-out-recovery>—</span><span class="stat__k">recovery time</span></div>
+        <div class="stat"><span class="stat__v" data-out-exposure>0</span><span class="stat__k">total infusion exposure</span></div>
+      </div>
+
+      <blockquote class="outcome__narrative" data-out-narrative>
+        …
+      </blockquote>
+
+      <div class="screen__foot">
+        <button class="btn btn--primary" data-goto="compare" type="button">See the same dose on three patients</button>
+        <button class="btn btn--ghost" data-goto="patient" type="button">Try another patient</button>
+        <button class="btn btn--link" data-goto="model" type="button">Explore the model</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SCREEN 5 — SAME DOSE, THREE PATIENTS                         -->
+    <!-- ============================================================ -->
+    <section class="screen screen--compare" id="screen-compare" data-screen="compare" aria-label="Same dose, three patients" hidden>
+      <header class="screen__head">
+        <p class="eyebrow">The wow moment</p>
+        <h2 class="screen__title">One protocol. Three patients.</h2>
+        <p class="screen__sub">The identical infusion is delivered to all three. Watch the effect diverge.</p>
+      </header>
+
+      <div class="compare-grid" data-compare>
+        <article class="compare-card" data-compare-card="0">
+          <h3 class="compare-card__name">Close to the population estimate</h3>
+          <canvas class="compare-card__canvas" width="520" height="200"></canvas>
+          <p class="compare-card__note" data-compare-note>Response tracks the population prediction.</p>
+        </article>
+        <article class="compare-card" data-compare-card="1">
+          <h3 class="compare-card__name">High sensitivity, delayed recovery</h3>
+          <canvas class="compare-card__canvas" width="520" height="200"></canvas>
+          <p class="compare-card__note" data-compare-note>Goes deeper on the same dose and wakes later.</p>
+        </article>
+        <article class="compare-card" data-compare-card="2">
+          <h3 class="compare-card__name">Weaker response, faster recovery</h3>
+          <canvas class="compare-card__canvas" width="520" height="200"></canvas>
+          <p class="compare-card__note" data-compare-note>Stays lighter and recovers sooner.</p>
+        </article>
+      </div>
+
+      <div class="compare__reveal">
+        <p class="compare__line-1" data-reveal-1>The dose was the same. The patients were not.</p>
+        <p class="compare__line-2" data-reveal-2>A population model starts the prediction. Patient feedback changes what the model knows.</p>
+      </div>
+
+      <div class="screen__foot">
+        <button class="btn btn--primary" data-goto="patient" type="button">Try another patient</button>
+        <button class="btn btn--ghost" data-goto="model" type="button">Explore the model</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SCREEN 6 — INSIDE THE MODEL                                  -->
+    <!-- ============================================================ -->
+    <section class="screen screen--model" id="screen-model" data-screen="model" aria-label="Inside the model" hidden>
+      <header class="screen__head">
+        <p class="eyebrow">Inside the model</p>
+        <h2 class="screen__title">Why the effect lags the dose</h2>
+        <p class="screen__sub">A simplified, dimensionless picture — enough to build intuition, not to dose a patient.</p>
+      </header>
+
+      <div class="model-diagram">
+        <svg viewBox="0 0 720 300" role="img" aria-label="Three-compartment model: infusion enters the central compartment (plasma), which exchanges with fast and slow peripheral compartments and links to the effect site with an equilibration delay.">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
+            </marker>
+          </defs>
+          <!-- central -->
+          <g class="md-node md-node--central">
+            <rect x="270" y="120" width="120" height="72" rx="12" />
+            <text x="330" y="150" text-anchor="middle">Central</text>
+            <text x="330" y="172" text-anchor="middle" class="md-sub">plasma · Cp</text>
+          </g>
+          <!-- fast peripheral -->
+          <g class="md-node">
+            <rect x="60" y="40" width="120" height="60" rx="12" />
+            <text x="120" y="66" text-anchor="middle">Fast periph.</text>
+            <text x="120" y="86" text-anchor="middle" class="md-sub">A2</text>
+          </g>
+          <!-- slow peripheral -->
+          <g class="md-node">
+            <rect x="60" y="212" width="120" height="60" rx="12" />
+            <text x="120" y="238" text-anchor="middle">Slow periph.</text>
+            <text x="120" y="258" text-anchor="middle" class="md-sub">A3</text>
+          </g>
+          <!-- effect site -->
+          <g class="md-node md-node--effect">
+            <rect x="500" y="120" width="140" height="72" rx="12" />
+            <text x="570" y="150" text-anchor="middle">Effect site</text>
+            <text x="570" y="172" text-anchor="middle" class="md-sub">brain · Ce</text>
+          </g>
+          <!-- infusion in -->
+          <line x1="330" y1="70" x2="330" y2="118" class="md-edge" marker-end="url(#arrow)" />
+          <text x="330" y="58" text-anchor="middle" class="md-edge-label">infusion</text>
+          <!-- elimination -->
+          <line x1="330" y1="192" x2="330" y2="250" class="md-edge" marker-end="url(#arrow)" />
+          <text x="330" y="268" text-anchor="middle" class="md-edge-label">k10 · elimination</text>
+          <!-- fast exchange -->
+          <line x1="270" y1="140" x2="182" y2="80" class="md-edge" marker-end="url(#arrow)" />
+          <line x1="182" y1="92" x2="270" y2="156" class="md-edge md-edge--back" marker-end="url(#arrow)" />
+          <text x="215" y="120" text-anchor="middle" class="md-edge-label">k12 / k21</text>
+          <!-- slow exchange -->
+          <line x1="270" y1="172" x2="182" y2="232" class="md-edge" marker-end="url(#arrow)" />
+          <line x1="182" y1="220" x2="270" y2="156" class="md-edge md-edge--back" marker-end="url(#arrow)" />
+          <text x="215" y="205" text-anchor="middle" class="md-edge-label">k13 / k31</text>
+          <!-- effect link -->
+          <line x1="390" y1="156" x2="498" y2="156" class="md-edge md-edge--delay" marker-end="url(#arrow)" />
+          <text x="444" y="144" text-anchor="middle" class="md-edge-label md-edge-label--delay">ke0 · delay</text>
+        </svg>
+      </div>
+
+      <div class="model-cards">
+        <article class="model-card"><h3>Central &amp; peripheral compartments</h3><p>The drug distributes into a central pool (plasma) and two tissue pools that fill and empty at different speeds. Redistribution is why concentration keeps changing after you stop.</p></article>
+        <article class="model-card"><h3>Plasma vs. effect-site</h3><p><strong>Cp</strong> is what's in the blood; <strong>Ce</strong> is what's acting on the brain. They are linked but not equal.</p></article>
+        <article class="model-card"><h3>Equilibration delay · ke0</h3><p>Ce chases Cp through a first-order lag. A small <strong>ke0</strong> means a long delay — the effect keeps rising after the plasma level has peaked.</p></article>
+        <article class="model-card"><h3>EC50 &amp; Hill coefficient γ</h3><p>The concentration–effect curve is sigmoidal. <strong>EC50</strong> is the Ce giving half-maximal effect; <strong>γ</strong> sets its steepness. A lower EC50 means a more sensitive patient.</p></article>
+        <article class="model-card"><h3>Population variability</h3><p>Every patient's parameters differ. A population model gives a starting guess with a <em>wide</em> band of uncertainty.</p></article>
+        <article class="model-card"><h3>MAP-style personalization</h3><p>Observing the individual's responses lets the model pull its EC50 estimate toward what it actually sees — while a soft penalty keeps it from over-committing to noise. The band narrows as evidence grows.</p></article>
+      </div>
+
+      <div class="screen__foot">
+        <button class="btn btn--primary" data-goto="patient" type="button">Enter the operating room</button>
+        <button class="btn btn--link" data-goto="intro" type="button">Back to start</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
