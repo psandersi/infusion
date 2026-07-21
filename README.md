@@ -1,78 +1,123 @@
-# Wake on Time
+# Wake on Time — «Когда вы проснётесь?»
 
-**An Interactive PK/PD Simulator for Patient-Specific Propofol Response**
+Игровая образовательная демонстрация **задержанного гипнотического эффекта** и различий
+между виртуальными пациентами. Интерфейс полностью на русском языке. Проект статический:
+чистый HTML, CSS и vanilla JavaScript, без сборки, фреймворков и внешних зависимостей.
 
-Wake on Time is an educational, propofol-*inspired* pharmacokinetic / pharmacodynamic
-(PK/PD) simulation. It lets a visitor feel — rather than calculate — why anaesthesia is hard:
-the drug concentration in the blood is not the same as the concentration at the effect site,
-the brain effect arrives with a delay, individual patients respond differently, a population
-prediction is uncertain, and observing the individual patient can sharpen that prediction.
+> ⚠️ **Образовательная фармакометрическая симуляция. Не предназначена для расчёта дозы
+> или принятия клинических решений.** Все значения условны. Реальные единицы дозирования
+> пропофола не используются.
 
-> **Educational simulation — not for clinical use.** All quantities are abstract and
-> dimensionless. Infusion is expressed as an intensity from 0–100 % and concentrations use
-> arbitrary units. Nothing here is a clinical dosing recommendation.
+## Идея игры
 
----
+Пользователь регулирует интенсивность условной инфузии большим ползунком. Изменение инфузии
+**не** вызывает мгновенного изменения состояния — гипнотический эффект развивается с задержкой
+и зависит от скрытых параметров виртуального пациента.
 
-## Run it
+Игрок проходит три этапа:
 
-It is a fully static site. Just open the file:
+1. **Индукция** — достичь целевого диапазона индекса (40–60);
+2. **Поддержание** — удерживать индекс в диапазоне во время процедуры и нескольких эпизодов
+   хирургической стимуляции;
+3. **Пробуждение** — заранее начать снижение инфузии и добиться восстановления индекса выше 80.
+
+Длительность одной партии — 180 реальных секунд.
+
+После игры показывается персональный разбор, а затем **та же самая история решений** пользователя
+повторно проигрывается на трёх виртуальных пациентах — с разными результатами.
+
+## Связь с research proposal
+
+Игра иллюстрирует ключевой вопрос проекта
+**«Robust personalization of population PK/PD models from sparse and confounded response data»**:
+
+> Когда индивидуальных наблюдений уже достаточно, чтобы изменить популяционный PK/PD-прогноз,
+> а когда модели следует сохранить исходную оценку и неопределённость?
+
+Наблюдения во время процедуры зашумлены и искажены задержкой эффекта и хирургической стимуляцией,
+поэтому слишком ранняя адаптация модели может ухудшить прогноз. Следующий этап проекта — сравнение
+популяционной модели, MAP-адаптации параметров и стратегии выборочной адаптации на виртуальной
+популяции пациентов. Ссылку на описание проекта можно заменить в начале `app.js`
+(константа `RESEARCH_PROPOSAL_URL`).
+
+## Упрощённая PK/PD-логика
+
+Модель **безразмерная** и моделирует только гипнотический компонент:
+
+- модельная плазменная концентрация `Cp`: `dCp/dt = kin·u − kel·Cp`;
+- эффект-компартмент `Ce`: `dCe/dt = ke0·(Cp − Ce)` — источник задержки;
+- сигмоидальная (Hill) связь `Ce → индекс`: `индекс = 100 − 100·Ce^g / (EC50^g + Ce^g)`;
+- внешняя хирургическая стимуляция как аддитивное возмущение наблюдаемого индекса;
+- небольшой воспроизводимый наблюдательный шум (сид фиксирован).
+
+Интегрирование — фиксированным шагом `DT = 0.1 c`, независимо от частоты кадров.
+`Cp` и `Ce` во время игры скрыты. `100` — бодрствование; чем ниже индекс, тем глубже
+гипнотический эффект.
+
+Модель **не** воспроизводит аналгезию, нервно-мышечную блокаду, вентиляцию, гемодинамику,
+полноценную общую анестезию или клиническое дозирование.
+
+## Виртуальные пациенты
+
+Три воспроизводимых профиля с одинаковым сценарием стимуляции:
+
+- **Пациент 01 (A)** — близок к популяционным параметрам;
+- **Пациент 02 (B)** — более выраженный и продолжительный ответ (ниже EC50, медленнее восстановление);
+- **Пациент 03 (C)** — менее выраженный и более короткий ответ (выше EC50, быстрее восстановление).
+
+Скрытые параметры не показываются до конца игры. Ни один пациент не является «хорошим» или «плохим».
+
+## Хирургическая стимуляция
+
+Несколько заранее определённых эпизодов (одинаковых для всех пациентов), временно повышающих
+наблюдаемый индекс: начало (~45 с), ослабление (~65 с), кратковременное усиление (~85–100 с) и новый
+умеренный эпизод (~118–135 с). Стимуляция — это внешнее возмущение индекса, **не** модель боли или
+аналгезии. После окончания эпизода его влияние исчезает, но накопленное действие инфузии может
+продолжать углублять эффект — это ключевой игровой момент.
+
+## Ограничения
+
+Симуляция предназначена только для формирования интуиции о системах с задержкой. Она не является
+клиническим инструментом, не даёт рекомендаций по дозированию и не описывает реального человека.
+
+## Запуск локально
+
+Достаточно открыть `index.html` в браузере (двойной клик). Сборка и сервер не требуются.
+При желании можно поднять простой статический сервер, например:
+
+```bash
+python3 -m http.server 8000
+# затем открыть http://localhost:8000
+```
+
+## Публикация на GitHub Pages
+
+1. Создайте репозиторий и загрузите все файлы (включая `.nojekyll`).
+2. В настройках репозитория → **Pages** выберите ветку (например `main`) и папку `/root`.
+3. Через минуту сайт будет доступен по адресу `https://<user>.github.io/<repo>/`.
+
+Файл `.nojekyll` отключает обработку Jekyll. Все пути в проекте относительные, поэтому сайт
+работает и из подкаталога.
+
+## Файлы проекта
 
 ```
-open index.html
+index.html          — пять экранов + модальное окно «Как работает модель?»
+styles.css          — тёмная игровая научная эстетика, адаптив, доступность
+app.js              — PK/PD-симуляция, игровой цикл, разбор, реплей на трёх пациентах
+README.md           — этот файл
+.nojekyll           — для GitHub Pages
+assets/favicon.svg  — иконка
 ```
 
-No build step, no dependencies, no server, no network access required.
+## Медицинский дисклеймер
 
-## Files
+Это образовательная фармакометрическая симуляция. Она **не** предназначена для расчёта дозы,
+принятия клинических решений или обучения клиническому дозированию. Все значения условны и
+безразмерны.
 
-| File          | Purpose                                                        |
-| ------------- | -------------------------------------------------------------- |
-| `index.html`  | Semantic markup for all six screens + inline SVG illustrations |
-| `styles.css`  | Cinematic operating-room theme, fully responsive               |
-| `app.js`      | 3-compartment PK model, effect-site delay, MAP personalization, charts |
-| `.nojekyll`   | Tells GitHub Pages to serve the files as-is                    |
-| `README.md`   | This file                                                      |
+## Источник
 
-## The model (in short)
-
-A simplified three-compartment PK model with an effect-site link:
-
-```
-dA1/dt = input − (k10 + k12 + k13)·A1 + k21·A2 + k31·A3
-dA2/dt = k12·A1 − k21·A2
-dA3/dt = k13·A1 − k31·A3
-Cp     = A1 / V1
-dCe/dt = ke0·(Cp − Ce)
-
-effect        = Ce^γ / (EC50^γ + Ce^γ)
-HypnosisIndex = 100·(1 − effect)
-```
-
-Personalization uses a lightweight MAP-style grid search over EC50: after ≥3 observed
-responses it scores candidate EC50 values by prediction error plus a soft penalty for
-straying from the population value, then narrows the displayed uncertainty band. This is a
-teaching device, **not** a clinically validated Bayesian dosing system.
-
-## Deploy to GitHub Pages
-
-1. Create a repository (e.g. `wake-on-time`) and push these files to the default branch.
-2. In **Settings → Pages**, set **Source** to *Deploy from a branch*, pick your branch and
-   the `/ (root)` folder, then **Save**.
-3. Your site will be published at `https://<username>.github.io/wake-on-time/`.
-
-The site uses only relative asset paths and no client-side routing, so it works correctly
-from a project sub-path such as `/wake-on-time/`. The included `.nojekyll` file prevents
-GitHub's Jekyll processor from interfering with the assets.
-
-## Accessibility & performance
-
-- Keyboard operable with visible focus states; controls have accessible labels.
-- State is not communicated by colour alone (text labels accompany every state).
-- Respects `prefers-reduced-motion`.
-- No external images or videos; illustrations are inline SVG / CSS.
-- The simulation loop uses `requestAnimationFrame` and pauses when the tab is hidden.
-
-## Licence
-
-Provided as an educational portfolio piece for AIRI Summer School. Use freely for teaching.
+Eleveld DJ, Colin P, Absalom AR, Struys MMRF.
+*Pharmacokinetic–pharmacodynamic model for propofol for broad application in anaesthesia and sedation.*
+British Journal of Anaesthesia. 2018;120(5):942–959.
