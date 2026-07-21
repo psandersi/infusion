@@ -506,6 +506,7 @@ function init(){
   $("#infusion").addEventListener("input",onSlider);
   $("#btn-pause").addEventListener("click",togglePause);
   $("#btn-stop").addEventListener("click",stopInfusion);
+  $("#btn-finish").addEventListener("click",()=>{ if(game && !game.finished) endGame(); });
   $("#btn-restart").addEventListener("click",restartGame);
   $("#btn-to-compare").addEventListener("click",buildCompare);
   $("#btn-replay-again").addEventListener("click",()=>{ cancelAnimationFrame(raf); game=null; showScreen("screen-intro"); });
